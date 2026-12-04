@@ -3,30 +3,26 @@ import { Redis } from "@upstash/redis";
 import { isMarketOpen } from "@/lib/marketHours";
 import type { IndexKey } from "@/lib/types";
 
-const INDEX_NAME_MAP: Record<string, IndexKey> = {
-  "NIFTY 50":            "NIFTY_50",
-  "NIFTY BANK":          "NIFTY_BANK",
-  "NIFTY 500":           "NIFTY_500",
-  "NIFTY IT":            "NIFTY_IT",
-  "NIFTY MIDCAP 150":    "NIFTY_MIDCAP_150",
-  "NIFTY PSU BANK":      "NIFTY_PSU_BANK",
-  "NIFTY PRIVATE BANK":  "NIFTY_PVT_BANK",
-  "NIFTY MICROCAP 250":  "NIFTY_MICROCAP_250",
-  "NIFTY SMALLCAP 250":  "NIFTY_SMALLCAP_250",
-  "NIFTY AUTO":          "NIFTY_AUTO",
-  "NIFTY FINANCIAL SERVICES": "NIFTY_FIN_SERVICE",
-  "NIFTY REALTY":        "NIFTY_REALTY",
-  "NIFTY METAL":         "NIFTY_METAL",
-  "NIFTY CAPITAL MARKETS": "NIFTY_CAPITAL_MARKETS",
-  "NIFTY INDIA DEFENCE": "NIFTY_INDIA_DEFENCE",
+// Dhan security IDs for the NSE indices (segment IDX_I), from Dhan's instrument master.
+const DHAN_INDEX_IDS: Record<IndexKey, number> = {
+  NIFTY_50:              13,
+  NIFTY_BANK:            25,
+  NIFTY_500:             19,
+  NIFTY_IT:              29,
+  NIFTY_MIDCAP_150:      1,
+  NIFTY_PSU_BANK:        33,
+  NIFTY_PVT_BANK:        15,
+  NIFTY_MICROCAP_250:    444,
+  NIFTY_SMALLCAP_250:    3,
+  NIFTY_AUTO:            14,
+  NIFTY_FIN_SERVICE:     27,
+  NIFTY_REALTY:          34,
+  NIFTY_METAL:           31,
+  NIFTY_CAPITAL_MARKETS: 803,
+  NIFTY_INDIA_DEFENCE:   493,
 };
 
-const NSE_HEADERS = {
-  "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  "Accept": "application/json,text/plain,*/*",
-  "Accept-Language": "en-US,en;q=0.9",
-  "Referer": "https://www.nseindia.com",
-};
+const DHAN_LTP_URL = "https://api.dhan.co/v2/marketfeed/ltp";
 
 const redis = Redis.fromEnv();
 
@@ -47,6 +43,60 @@ async function fetchTradingEconomics(path: string, symbol: string): Promise<numb
   }
 }
 
+/**
+ * Dhan credentials, read from the Bajaj app's Supabase row (that app renews the token daily).
+ */
+async function getDhanCredentials(): Promise<{ token: string; clientId: string }> {
+  const url = process.env.DHAN_TOKEN_SUPABASE_URL;
+  const key = process.env.DHAN_TOKEN_SUPABASE_KEY;
+  if (!url || !key) throw new Error("Dhan credentials not configured");
+  const res = await fetch(`${url}/rest/v1/dhan_tokens?id=eq.1&select=access_token,client_id`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Dhan token lookup failed: ${res.status}`);
+  const row = ((await res.json()) as { access_token?: string; client_id?: string }[])[0];
+  if (!row?.access_token || !row?.client_id) throw new Error("Dhan credentials not configured");
+  return { token: row.access_token, clientId: row.client_id };
+}
+
+/**
+ * Live index levels from Dhan's market-data LTP API (official NSE index values).
+ * Dhan allows about one LTP request per second per account and the Bajaj app polls the
+ * same account, so a 429 is retried once.
+ */
+async function fetchDhanIndexPrices(): Promise<Partial<Record<IndexKey, number | null>>> {
+  const { token, clientId } = await getDhanCredentials();
+  const request = () =>
+    fetch(DHAN_LTP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "access-token": token, "client-id": clientId },
+      body: JSON.stringify({ IDX_I: Object.values(DHAN_INDEX_IDS) }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+
+  let res = await request();
+  if (res.status === 429) {
+    await new Promise((r) => setTimeout(r, 1500));
+    res = await request();
+  }
+  if (res.status === 401 || res.status === 403) {
+    throw new Error(`Dhan token rejected (${res.status}) — renew it in the Bajaj app`);
+  }
+  if (!res.ok) throw new Error(`Dhan LTP failed: ${res.status}`);
+
+  const json = await res.json();
+  const quotes = (json?.data?.IDX_I ?? {}) as Record<string, { last_price?: number }>;
+  const prices: Partial<Record<IndexKey, number | null>> = {};
+  for (const [key, id] of Object.entries(DHAN_INDEX_IDS) as [IndexKey, number][]) {
+    const p = quotes[String(id)]?.last_price;
+    prices[key] = typeof p === "number" && p > 0 ? p : null;
+  }
+  return prices;
+}
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const auth = request.headers.get("authorization") ?? "";
@@ -63,30 +113,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Establish NSE session to get cookies
-    const sessionRes = await fetch("https://www.nseindia.com", {
-      headers: NSE_HEADERS,
-      next: { revalidate: 0 },
-    });
-    const rawCookies = sessionRes.headers.getSetCookie?.() ?? [];
-    const cookieHeader = rawCookies.map((c: string) => c.split(";")[0]).join("; ");
-
-    // Fetch live index data
-    const dataRes = await fetch("https://www.nseindia.com/api/allIndices", {
-      headers: { ...NSE_HEADERS, Cookie: cookieHeader },
-      next: { revalidate: 0 },
-    });
-    if (!dataRes.ok) throw new Error(`NSE API failed: ${dataRes.status}`);
-
-    const json = await dataRes.json();
-    const prices: Partial<Record<IndexKey, number | null>> = {};
-
-    for (const entry of json.data ?? []) {
-      const key = INDEX_NAME_MAP[entry.index];
-      if (!key) continue;
-      const price = parseFloat(String(entry.last).replace(/,/g, ""));
-      prices[key] = isNaN(price) ? null : price;
-    }
+    const prices = await fetchDhanIndexPrices();
 
     const anyValid = Object.values(prices).some((p) => p !== null);
     if (!anyValid) {

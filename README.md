@@ -61,7 +61,7 @@ pushes — Vercel redeploys automatically.
 | Index close / P/E / P/B (EOD) | niftyindices.com Daily Snapshot CSV (`/Daily_Snapshot/ind_close_all_DDMMYYYY.csv`), Playwright fallback | `scripts/fetch-eod.py` |
 | India 10Y yield → BY-EY | Trading Economics (current value, written only for the last completed session) | `scripts/fetch-byey.py` |
 | USD/INR daily close | Yahoo Finance chart API `USDINR=X` (re-syncs the last month every run) | `scripts/fetch-usdinr.py` |
-| Live prices (market hours) | NSE `allIndices` API via `/api/refresh-live-prices` → Upstash Redis | cron-job.org, every minute |
+| Live prices (market hours) | Dhan market-data LTP API (token read from the Bajaj app's Supabase `dhan_tokens` row; needs `DHAN_TOKEN_SUPABASE_URL` / `DHAN_TOKEN_SUPABASE_KEY`) via `/api/refresh-live-prices` → Upstash Redis | cron-job.org, every minute |
 
 **Triggers.** cron-job.org calls the `workflow_dispatch` API at ~6:30 PM and ~8:00 PM
 IST on weekdays. Two GitHub `schedule` crons are a backup only — GitHub routinely
