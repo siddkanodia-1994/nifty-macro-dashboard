@@ -13833,5 +13833,14 @@
     "bondYield": 0.07255,
     "spread": 0.024519,
     "source": "tradingeconomics"
+  },
+  {
+    "date": "2026-12-22",
+    "close": 25465.2,
+    "pe": 20.74,
+    "ey": 0.048216,
+    "bondYield": 0.07286,
+    "spread": 0.024644,
+    "source": "tradingeconomics"
   }
 ]
