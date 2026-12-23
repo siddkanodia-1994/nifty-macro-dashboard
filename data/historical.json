@@ -126466,5 +126466,113 @@
       "impliedEPS": 163.84,
       "impliedBV": 855.25
     }
+  },
+  {
+    "date": "2026-12-23",
+    "NIFTY_50": {
+      "close": 25526.0,
+      "pe": 20.79,
+      "pb": 3.13,
+      "impliedEPS": 1227.8,
+      "impliedBV": 8155.27
+    },
+    "NIFTY_BANK": {
+      "close": 62990.5,
+      "pe": 13.92,
+      "pb": 1.9,
+      "impliedEPS": 4525.18,
+      "impliedBV": 33152.89
+    },
+    "NIFTY_500": {
+      "close": 23878.25,
+      "pe": 22.3,
+      "pb": 3.35,
+      "impliedEPS": 1070.77,
+      "impliedBV": 7127.84
+    },
+    "NIFTY_IT": {
+      "close": 32353.1,
+      "pe": 19.75,
+      "pb": 5.65,
+      "impliedEPS": 1638.13,
+      "impliedBV": 5726.21
+    },
+    "NIFTY_MIDCAP_150": {
+      "close": 22502.2,
+      "pe": 27.94,
+      "pb": 3.95,
+      "impliedEPS": 805.38,
+      "impliedBV": 5696.76
+    },
+    "NIFTY_SMALLCAP_250": {
+      "close": 17970.7,
+      "pe": 32.44,
+      "pb": 3.47,
+      "impliedEPS": 553.97,
+      "impliedBV": 5178.88
+    },
+    "NIFTY_PSU_BANK": {
+      "close": 9247.9,
+      "pe": 7.92,
+      "pb": 1.28,
+      "impliedEPS": 1167.66,
+      "impliedBV": 7224.92
+    },
+    "NIFTY_PVT_BANK": {
+      "close": 31289.4,
+      "pe": 17.94,
+      "pb": 2.24,
+      "impliedEPS": 1744.11,
+      "impliedBV": 13968.48
+    },
+    "NIFTY_MICROCAP_250": {
+      "close": 24691.4,
+      "pe": 24.2,
+      "pb": 2.94,
+      "impliedEPS": 1020.31,
+      "impliedBV": 8398.44
+    },
+    "NIFTY_AUTO": {
+      "close": 28382.9,
+      "pe": 30.99,
+      "pb": 4.43,
+      "impliedEPS": 915.87,
+      "impliedBV": 6406.98
+    },
+    "NIFTY_FIN_SERVICE": {
+      "close": 28378.75,
+      "pe": 16.7,
+      "pb": 2.62,
+      "impliedEPS": 1699.33,
+      "impliedBV": 10831.58
+    },
+    "NIFTY_REALTY": {
+      "close": 933.9,
+      "pe": 39.23,
+      "pb": 4.08,
+      "impliedEPS": 23.81,
+      "impliedBV": 228.9
+    },
+    "NIFTY_METAL": {
+      "close": 11433.3,
+      "pe": 13.53,
+      "pb": 2.43,
+      "impliedEPS": 845.03,
+      "impliedBV": 4705.06
+    },
+    "NIFTY_CAPITAL_MARKETS": {
+      "close": 6153.9,
+      "pe": 48.51,
+      "pb": 13.18,
+      "impliedEPS": 126.86,
+      "impliedBV": 466.91
+    },
+    "NIFTY_INDIA_DEFENCE": {
+      "close": 9915.85,
+      "pe": 60.52,
+      "pb": 11.59,
+      "impliedEPS": 163.84,
+      "impliedBV": 855.55
+    }
   }
 ]
