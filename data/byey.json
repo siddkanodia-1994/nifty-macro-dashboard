@@ -13896,5 +13896,14 @@
     "bondYield": 0.073,
     "spread": 0.024574,
     "source": "tradingeconomics"
+  },
+  {
+    "date": "2027-01-01",
+    "close": 25275.5,
+    "pe": 20.63,
+    "ey": 0.048473,
+    "bondYield": 0.07333,
+    "spread": 0.024857,
+    "source": "tradingeconomics"
   }
 ]
